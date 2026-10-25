@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar as CalendarIcon, MapPin, ArrowLeft, Share2, Award } from 'lucide-react';
+import { Calendar as CalendarIcon, MapPin, ArrowLeft, Share2, Award, CheckCircle } from 'lucide-react';
 import Navbar from '../components/Navbar';
 
 interface EventData {
@@ -18,6 +18,8 @@ const ActivitiesPage: React.FC = () => {
   const navigate = useNavigate();
   const [upcomingEvents, setUpcomingEvents] = useState<EventData[]>([]);
   const [pastEvents, setPastEvents] = useState<EventData[]>([]);
+  const [joinedEventIds, setJoinedEventIds] = useState<string[]>([]);
+  const [joiningEventId, setJoiningEventId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<EventData | null>(null);
 
@@ -25,7 +27,7 @@ const ActivitiesPage: React.FC = () => {
   let isLoggedIn = false;
   let userRole = 'public';
   try {
-    const token = localStorage.getItem('adminToken');
+    const token = localStorage.getItem('adminToken') || localStorage.getItem('token');
     const userStr = localStorage.getItem('adminUser');
     if (token && userStr) {
       isLoggedIn = true;
@@ -64,8 +66,27 @@ const ActivitiesPage: React.FC = () => {
     }
   };
 
+  const fetchJoinedEvents = async () => {
+    try {
+      const token = localStorage.getItem('adminToken') || localStorage.getItem('token');
+      if (!token) return;
+      const response = await fetch('/api/v1/user/events', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const json = await response.json();
+        if (Array.isArray(json.data)) {
+          setJoinedEventIds(json.data.map((ev: any) => ev.id));
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching joined events:', err);
+    }
+  };
+
   useEffect(() => {
     fetchEvents();
+    fetchJoinedEvents();
   }, []);
 
   const handleWhatsAppShare = (event: EventData) => {
@@ -87,6 +108,12 @@ const ActivitiesPage: React.FC = () => {
       return;
     }
 
+    if (joinedEventIds.includes(event.id)) {
+      alert('Anda sudah mendaftar untuk aktiviti ini.');
+      return;
+    }
+
+    setJoiningEventId(event.id);
     try {
       const token = localStorage.getItem('adminToken') || localStorage.getItem('token');
       const response = await fetch(`/api/v1/events/${event.id}/join`, {
@@ -97,14 +124,27 @@ const ActivitiesPage: React.FC = () => {
       });
       
       if (response.ok) {
+        setJoinedEventIds(prev => [...prev, event.id]);
         alert(`Penyertaan anda untuk "${event.title}" telah berjaya direkodkan!`);
         setSelectedEvent(null);
       } else {
-        const err = await response.json();
+        const err = await response.json().catch(() => ({ error: 'Gagal menyertai aktiviti.' }));
+        if (response.status === 401 || (response.status === 403 && err.error?.includes('Token'))) {
+          alert('Sesi log masuk anda telah tamat tempoh. Sila log masuk semula.');
+          localStorage.removeItem('adminToken');
+          localStorage.removeItem('adminUser');
+          navigate('/login');
+          return;
+        }
+        if (err.error && err.error.includes('sudah mendaftar')) {
+          setJoinedEventIds(prev => (prev.includes(event.id) ? prev : [...prev, event.id]));
+        }
         alert(err.error || 'Gagal menyertai aktiviti.');
       }
     } catch (err) {
       alert('Ralat pelayan. Sila cuba lagi.');
+    } finally {
+      setJoiningEventId(null);
     }
   };
 
@@ -152,11 +192,18 @@ const ActivitiesPage: React.FC = () => {
                           </div>
                         )}
                         <div style={{ padding: '1.5rem' }}>
-                          {ev.has_certificate && (
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#dcfce7', color: '#166534', fontSize: '0.75rem', fontWeight: 'bold', padding: '0.2rem 0.6rem', borderRadius: '4px', marginBottom: '0.75rem' }}>
-                              <Award size={13} /> Bersijil (Ada E-Sijil)
-                            </div>
-                          )}
+                          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: (ev.has_certificate || joinedEventIds.includes(ev.id)) ? '0.75rem' : 0 }}>
+                            {ev.has_certificate && (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#dcfce7', color: '#166534', fontSize: '0.75rem', fontWeight: 'bold', padding: '0.2rem 0.6rem', borderRadius: '4px' }}>
+                                <Award size={13} /> Bersijil (Ada E-Sijil)
+                              </div>
+                            )}
+                            {joinedEventIds.includes(ev.id) && (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#e0f2fe', color: '#0369a1', fontSize: '0.75rem', fontWeight: 'bold', padding: '0.2rem 0.6rem', borderRadius: '4px' }}>
+                                <CheckCircle size={13} /> Telah Disertai
+                              </div>
+                            )}
+                          </div>
                           <h3 style={{ margin: '0 0 1rem 0', color: 'var(--color-primary)' }}>{ev.title}</h3>
                           <p style={{ color: '#475569', marginBottom: '1rem', lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{ev.description}</p>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#64748b', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
@@ -179,7 +226,7 @@ const ActivitiesPage: React.FC = () => {
                       <div 
                         key={ev.id} 
                         className="card" 
-                        style={{ overflow: 'hidden', padding: 0, cursor: 'pointer', transition: 'transform 0.2s', border: '1px solid var(--color-border)', opacity: 0.8 }}
+                        style={{ overflow: 'hidden', padding: 0, cursor: 'pointer', transition: 'transform 0.2s', border: '1px solid var(--color-border)', opacity: 0.85 }}
                         onClick={() => setSelectedEvent(ev)}
                         onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-4px)')}
                         onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
@@ -192,11 +239,18 @@ const ActivitiesPage: React.FC = () => {
                           </div>
                         )}
                         <div style={{ padding: '1.5rem' }}>
-                          {ev.has_certificate && (
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#dcfce7', color: '#166534', fontSize: '0.75rem', fontWeight: 'bold', padding: '0.2rem 0.6rem', borderRadius: '4px', marginBottom: '0.75rem' }}>
-                              <Award size={13} /> Bersijil (Ada E-Sijil)
-                            </div>
-                          )}
+                          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: (ev.has_certificate || joinedEventIds.includes(ev.id)) ? '0.75rem' : 0 }}>
+                            {ev.has_certificate && (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#dcfce7', color: '#166534', fontSize: '0.75rem', fontWeight: 'bold', padding: '0.2rem 0.6rem', borderRadius: '4px' }}>
+                                <Award size={13} /> Bersijil (Ada E-Sijil)
+                              </div>
+                            )}
+                            {joinedEventIds.includes(ev.id) && (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#e0f2fe', color: '#0369a1', fontSize: '0.75rem', fontWeight: 'bold', padding: '0.2rem 0.6rem', borderRadius: '4px' }}>
+                                <CheckCircle size={13} /> Telah Disertai
+                              </div>
+                            )}
+                          </div>
                           <h3 style={{ margin: '0 0 1rem 0', color: '#475569' }}>{ev.title}</h3>
                           <p style={{ color: '#64748b', marginBottom: '1rem', lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{ev.description}</p>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#94a3b8', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
@@ -256,9 +310,23 @@ const ActivitiesPage: React.FC = () => {
                     <Share2 size={18} /> Kongsi ke WhatsApp
                   </button>
                   <button className="btn btn-outline" onClick={() => setSelectedEvent(null)}>Tutup</button>
-                  {new Date(selectedEvent.event_date) >= new Date(new Date().setHours(0,0,0,0)) && (
-                    <button className="btn btn-primary" onClick={() => handleJoinClick(selectedEvent)}>Sertai Aktiviti Ini</button>
-                  )}
+                  {joinedEventIds.includes(selectedEvent.id) ? (
+                    <button
+                      className="btn btn-primary"
+                      style={{ backgroundColor: '#0284c7', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                      onClick={() => navigate('/profil')}
+                    >
+                      <CheckCircle size={18} /> Telah Disertai (Lihat E-Sijil)
+                    </button>
+                  ) : new Date(selectedEvent.event_date) >= new Date(new Date().setHours(0,0,0,0)) ? (
+                    <button
+                      className="btn btn-primary"
+                      disabled={joiningEventId === selectedEvent.id}
+                      onClick={() => handleJoinClick(selectedEvent)}
+                    >
+                      {joiningEventId === selectedEvent.id ? 'Mendaftar...' : 'Sertai Aktiviti Ini'}
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </div>

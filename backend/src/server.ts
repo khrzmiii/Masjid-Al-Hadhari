@@ -687,6 +687,7 @@ router.delete('/admin/users/:id', verifyToken, verifySuperAdmin, async (req: Aut
       return res.status(400).json({ error: 'Anda tidak boleh memadam akaun anda sendiri.' });
     }
 
+    await db.run('DELETE FROM event_participants WHERE user_id = ?', [userId]);
     await db.run('DELETE FROM users WHERE id = ?', [userId]);
     res.status(200).json({ success: true });
   } catch (err) {
@@ -764,6 +765,7 @@ router.delete('/admin/events/:id', verifyToken, verifyRole(['setiausaha', 'penol
     const db = await getDb();
     const { id } = req.params;
     
+    await db.run('DELETE FROM event_participants WHERE event_id = ?', [id]);
     await db.run('DELETE FROM events WHERE id = ?', [id]);
     res.status(200).json({ success: true });
   } catch (err) {
@@ -781,6 +783,19 @@ router.post('/events/:id/join', verifyToken, async (req: AuthRequest, res: Respo
       return res.status(401).json({ error: 'Pengguna tidak disahkan.' });
     }
 
+    const eventExists = await db.get('SELECT id FROM events WHERE id = ?', [eventId]);
+    if (!eventExists) {
+      return res.status(404).json({ error: 'Aktiviti tidak dijumpai.' });
+    }
+
+    const existing = await db.get(
+      'SELECT id FROM event_participants WHERE event_id = ? AND user_id = ?',
+      [eventId, userId]
+    );
+    if (existing) {
+      return res.status(400).json({ error: 'Anda sudah mendaftar untuk aktiviti ini.' });
+    }
+
     const id = randomUUID();
     await db.run(
       'INSERT INTO event_participants (id, event_id, user_id) VALUES (?, ?, ?)',
@@ -789,7 +804,10 @@ router.post('/events/:id/join', verifyToken, async (req: AuthRequest, res: Respo
 
     res.status(201).json({ success: true });
   } catch (err: any) {
-    if (err.message && err.message.includes('UNIQUE constraint failed')) {
+    if (
+      err.code === '23505' ||
+      (err.message && (err.message.includes('UNIQUE constraint failed') || err.message.includes('duplicate key')))
+    ) {
       return res.status(400).json({ error: 'Anda sudah mendaftar untuk aktiviti ini.' });
     }
     console.error('JOIN EVENT ERROR:', err);

@@ -9,6 +9,9 @@ export const getDb = async () => {
     pool = new Pool({
       connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/masjid',
     });
+    pool.on('error', (err) => {
+      console.error('Unexpected error on idle PostgreSQL client:', err);
+    });
   }
 
   // Wrapper to convert SQLite '?' to Postgres '$1, $2'
