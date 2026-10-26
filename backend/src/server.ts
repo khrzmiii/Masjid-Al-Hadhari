@@ -16,7 +16,7 @@ dotenv.config();
 const app = express();
 const port = process.env.PORT || 3000;
 
-app.use(cors());
+app.use(cors({ exposedHeaders: ['X-Refreshed-Token'] }));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
@@ -264,7 +264,7 @@ router.post('/auth/login', async (req: Request, res: Response) => {
     if (user.email_verified === false || user.email_verified === 0) return res.status(403).json({ error: 'Sila sahkan e-mel anda sebelum log masuk.' });
     const isMatch = await bcrypt.compare(password, user.password_hash);
     if (!isMatch) return res.status(401).json({ error: 'Kata laluan tidak sah.' });
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '8h' });
+    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '1h' });
     res.status(200).json({ 
       success: true, 
       token, 
@@ -355,7 +355,7 @@ router.post('/auth/google', async (req: Request, res: Response) => {
       await db.run('INSERT INTO users (id, name, email, password_hash, role, auth_provider, email_verified, google_id, avatar_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [id, name, email, hash, 'public', 'google', true, googleId, picture || null]);
       user = await db.get('SELECT * FROM users WHERE id = ?', [id]);
     }
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '8h' });
+    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '1h' });
     res.status(200).json({ 
       success: true, 
       token, 

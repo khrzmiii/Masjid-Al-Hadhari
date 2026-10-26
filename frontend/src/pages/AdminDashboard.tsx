@@ -996,7 +996,9 @@ const AdminDashboard: React.FC = () => {
 
   const handleLogout = () => {
     localStorage.removeItem('adminToken');
+    localStorage.removeItem('token');
     localStorage.removeItem('adminUser');
+    localStorage.removeItem('lastActiveAt');
     navigate('/login');
   };
 

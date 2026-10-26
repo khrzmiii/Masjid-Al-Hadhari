@@ -23,7 +23,9 @@ const Navbar: React.FC<NavbarProps> = ({ activePage }) => {
 
   const handleLogout = () => {
     localStorage.removeItem('adminToken');
+    localStorage.removeItem('token');
     localStorage.removeItem('adminUser');
+    localStorage.removeItem('lastActiveAt');
     navigate('/');
     window.location.reload();
   };

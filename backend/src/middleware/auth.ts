@@ -47,6 +47,14 @@ export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction)
         if (req.user.role === 'pending') {
           return res.status(403).json({ error: 'Akaun anda sedang diproses. Sila tunggu kelulusan Super Admin.' });
         }
+
+        // Issue a sliding 1-hour token so active users stay authenticated for 1 hour from their latest activity
+        const refreshedToken = jwt.sign(
+          { id: req.user.id, email: req.user.email, role: req.user.role },
+          JWT_SECRET,
+          { expiresIn: '1h' }
+        );
+        res.setHeader('X-Refreshed-Token', refreshedToken);
         
         next();
       }).catch(err => {

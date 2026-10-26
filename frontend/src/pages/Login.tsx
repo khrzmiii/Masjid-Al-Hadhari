@@ -53,6 +53,7 @@ const Login: React.FC = () => {
       if (response.ok && data.success) {
         localStorage.setItem('adminToken', data.token);
         localStorage.setItem('adminUser', JSON.stringify(data.user));
+        localStorage.setItem('lastActiveAt', String(Date.now()));
         
         // If profile is incomplete (no phone or avatar), prompt user
         if (!data.user.phone_number || !data.user.avatar_url) {
@@ -96,6 +97,7 @@ const Login: React.FC = () => {
       if (response.ok && data.success) {
         localStorage.setItem('adminToken', data.token);
         localStorage.setItem('adminUser', JSON.stringify(data.user));
+        localStorage.setItem('lastActiveAt', String(Date.now()));
         
         // If profile is incomplete, prompt user
         if (!data.user.phone_number || !data.user.avatar_url) {
