@@ -48,10 +48,10 @@ const PublicPortal: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '1.5rem',
-            maxWidth: '980px',
-            margin: '0 auto 3rem',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '2rem',
+            maxWidth: '1200px',
+            margin: '0 auto 2.5rem',
             alignItems: 'stretch'
           }}
         >

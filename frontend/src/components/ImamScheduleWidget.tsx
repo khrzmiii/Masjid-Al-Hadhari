@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, UserCheck, BookOpen } from 'lucide-react';
+import { Calendar, UserCheck, BookOpen, User } from 'lucide-react';
 
 interface FridaySchedule {
   id: string;
@@ -17,11 +17,20 @@ const formatLocalDateISO = (d: Date): string => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
+const getNextFridayISO = (): string => {
+  const now = new Date();
+  const day = now.getDay();
+  const diff = (5 - day + 7) % 7;
+  const fri = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
+  return formatLocalDateISO(fri);
+};
+
 const ImamScheduleWidget: React.FC = () => {
   const [fridaySchedules, setFridaySchedules] = useState<FridaySchedule[]>([]);
   const [loading, setLoading] = useState(true);
 
   const todayISO = formatLocalDateISO(new Date());
+  const nextFridayISO = getNextFridayISO();
 
   useEffect(() => {
     fetch('/api/v1/public/imam-schedules')
@@ -36,14 +45,22 @@ const ImamScheduleWidget: React.FC = () => {
   }, []);
 
   const sortedFridaysAsc = [...fridaySchedules].sort((a, b) => a.friday_date.localeCompare(b.friday_date));
-  const upcomingFriday = sortedFridaysAsc.find((f) => f.friday_date >= todayISO) || fridaySchedules[0] || null;
+  const upcomingFriday: FridaySchedule = sortedFridaysAsc.find((f) => f.friday_date >= todayISO) ||
+    fridaySchedules[0] || {
+      id: 'placeholder',
+      friday_date: nextFridayISO,
+      imam_name: 'Akan Dimaklumkan',
+      khatib_name: 'Akan Dimaklumkan',
+      bilal_name: 'Akan Dimaklumkan',
+      khutbah_title: 'Khutbah Jumaat Masjid Al-Hadhari'
+    };
 
   const formatDateDisplay = (iso: string) => {
     try {
       const [y, m, d] = iso.split('-').map(Number);
       return new Date(y, m - 1, d).toLocaleDateString('ms-MY', {
         day: 'numeric',
-        month: 'short',
+        month: 'long',
         year: 'numeric'
       });
     } catch {
@@ -53,181 +70,196 @@ const ImamScheduleWidget: React.FC = () => {
 
   return (
     <div
+      className="card"
       style={{
-        backgroundColor: 'white',
-        borderRadius: '18px',
-        padding: '1.5rem',
-        boxShadow: '0 8px 20px -4px rgba(5, 150, 105, 0.1)',
-        border: '2px solid #059669',
+        padding: '1.75rem',
+        border: '1.5px solid rgba(10, 79, 50, 0.18)',
+        borderTop: '4px solid var(--color-primary)',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        height: '100%'
+        height: '100%',
+        backgroundColor: '#FFFFFF'
       }}
     >
       <div>
-        {/* Header */}
+        {/* Card Header */}
         <div
           style={{
             display: 'flex',
+            justifyContent: 'space-between',
             alignItems: 'center',
             gap: '0.75rem',
+            marginBottom: '1.25rem',
+            paddingBottom: '0.9rem',
+            borderBottom: '1px solid rgba(0, 0, 0, 0.06)'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <UserCheck size={24} color="var(--color-accent)" />
+            <h2 style={{ margin: 0, fontSize: '1.35rem', color: 'var(--color-primary-dark)' }}>
+              Jadual Imam Solat Jumaat
+            </h2>
+          </div>
+          <span
+            style={{
+              backgroundColor: 'var(--color-bg-alt)',
+              color: 'var(--color-primary)',
+              padding: '0.28rem 0.7rem',
+              borderRadius: '999px',
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <Calendar size={12} /> {formatDateDisplay(upcomingFriday.friday_date)}
+          </span>
+        </div>
+
+        {/* Featured Friday Box matching PrayerTimes emerald & gold theme */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%)',
+            borderRadius: '14px',
+            padding: '1.25rem',
+            color: 'white',
             marginBottom: '1.15rem',
-            paddingBottom: '0.85rem',
-            borderBottom: '1px solid #e2e8f0'
+            minHeight: '198px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            boxShadow: '0 8px 20px -6px rgba(10, 79, 50, 0.35)'
           }}
         >
           <div
             style={{
-              backgroundColor: '#ecfdf5',
-              color: '#059669',
-              padding: '0.6rem',
-              borderRadius: '12px',
-              border: '1px solid #a7f3d0',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0
+              gap: '0.9rem',
+              marginBottom: '0.8rem'
             }}
           >
-            <UserCheck size={22} />
+            <div
+              style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: '12px',
+                backgroundColor: 'rgba(212, 175, 55, 0.2)',
+                border: '1.5px solid var(--color-accent)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}
+            >
+              <User size={22} color="var(--color-accent-light)" />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div
+                style={{
+                  fontSize: '0.72rem',
+                  color: 'var(--color-accent-light)',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em'
+                }}
+              >
+                Imam Bertugas • Jumaat
+              </div>
+              <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#FFFFFF', lineHeight: 1.25, marginTop: '0.15rem' }}>
+                {loading ? 'Memuatkan...' : upcomingFriday.imam_name || 'Akan Dimaklumkan'}
+              </div>
+            </div>
           </div>
-          <div>
-            <h2 style={{ margin: 0, fontSize: '1.15rem', color: '#0f172a', fontWeight: '800' }}>
-              Jadual Imam Solat Jumaat
-            </h2>
-            <p style={{ margin: '0.1rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
-              Senarai petugas Solat Jumaat Masjid Al-Hadhari
-            </p>
+
+          {/* Khatib & Bilal Split Bar */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              backgroundColor: 'rgba(0, 0, 0, 0.22)',
+              borderRadius: '10px',
+              padding: '0.65rem 0.85rem',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              gap: '0.75rem',
+              marginBottom: '0.75rem'
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Khatib
+              </div>
+              <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#FFFFFF', marginTop: '0.1rem' }}>
+                {upcomingFriday.khatib_name || upcomingFriday.imam_name || 'Akan Dimaklumkan'}
+              </div>
+            </div>
+            <div style={{ borderLeft: '1px solid rgba(255,255,255,0.12)', paddingLeft: '0.75rem' }}>
+              <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Bilal
+              </div>
+              <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#FFFFFF', marginTop: '0.1rem' }}>
+                {upcomingFriday.bilal_name || '-'}
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Bar: Khutbah Title */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              fontSize: '0.8rem',
+              color: 'rgba(255, 255, 255, 0.92)',
+              backgroundColor: 'rgba(212, 175, 55, 0.14)',
+              padding: '0.48rem 0.75rem',
+              borderRadius: '8px',
+              borderLeft: '3px solid var(--color-accent)'
+            }}
+          >
+            <BookOpen size={14} color="var(--color-accent-light)" style={{ flexShrink: 0 }} />
+            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <strong style={{ color: 'var(--color-accent-light)' }}>Khutbah:</strong>{' '}
+              {upcomingFriday.khutbah_title || 'Khutbah Jumaat Masjid Al-Hadhari'}
+            </span>
           </div>
         </div>
 
-        {loading ? (
-          <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
-            Memuatkan jadual Solat Jumaat...
-          </div>
-        ) : fridaySchedules.length === 0 ? (
+        {/* Schedule History / Next Weeks */}
+        <div>
           <div
             style={{
-              padding: '2rem 1rem',
-              textAlign: 'center',
-              backgroundColor: '#f8fafc',
-              borderRadius: '12px',
-              border: '1px dashed #cbd5e1',
-              color: '#64748b',
-              fontSize: '0.88rem'
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              color: 'var(--color-text-muted)',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              marginBottom: '0.5rem'
             }}
           >
-            Belum ada jadual bertugas Imam Solat Jumaat ditetapkan buat masa ini.
+            Senarai Tugasan Mingguan
           </div>
-        ) : (
-          <>
-            {/* Featured Upcoming / Latest Friday Card */}
-            {upcomingFriday && (
-              <div
-                style={{
-                  background: 'linear-gradient(135deg, #064e3b 0%, #047857 100%)',
-                  borderRadius: '14px',
-                  padding: '1.15rem',
-                  color: 'white',
-                  marginBottom: '1rem',
-                  boxShadow: '0 4px 12px rgba(4, 120, 87, 0.25)'
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '0.4rem',
-                    marginBottom: '0.85rem'
-                  }}
-                >
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      backgroundColor: 'rgba(255,255,255,0.18)',
-                      padding: '0.2rem 0.65rem',
-                      borderRadius: '20px',
-                      fontSize: '0.73rem',
-                      fontWeight: '700'
-                    }}
-                  >
-                    <Calendar size={13} /> Minggu Jumaat
-                  </span>
-                  <span style={{ fontWeight: '800', fontSize: '0.92rem', color: '#fde68a' }}>
-                    {formatDateDisplay(upcomingFriday.friday_date)}
-                  </span>
-                </div>
-
-                {/* Main Imam Highlight */}
-                <div
-                  style={{
-                    backgroundColor: 'rgba(255,255,255,0.13)',
-                    padding: '0.75rem 0.9rem',
-                    borderRadius: '10px',
-                    border: '1px solid rgba(255,255,255,0.2)',
-                    marginBottom: (upcomingFriday.khatib_name || upcomingFriday.bilal_name || upcomingFriday.khutbah_title) ? '0.65rem' : 0
-                  }}
-                >
-                  <div style={{ fontSize: '0.72rem', color: '#a7f3d0', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                    Imam Solat Jumaat
-                  </div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: '800', marginTop: '0.15rem', color: 'white' }}>
-                    {upcomingFriday.imam_name || '-'}
-                  </div>
-                </div>
-
-                {/* Khatib & Bilal mini row if present */}
-                {(upcomingFriday.khatib_name || upcomingFriday.bilal_name) && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: upcomingFriday.khutbah_title ? '0.65rem' : 0 }}>
-                    <div style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '0.55rem 0.75rem', borderRadius: '8px' }}>
-                      <div style={{ fontSize: '0.7rem', color: '#a7f3d0', fontWeight: '600' }}>Khatib</div>
-                      <div style={{ fontSize: '0.88rem', fontWeight: '700', marginTop: '0.1rem' }}>
-                        {upcomingFriday.khatib_name || upcomingFriday.imam_name || '-'}
-                      </div>
-                    </div>
-                    <div style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '0.55rem 0.75rem', borderRadius: '8px' }}>
-                      <div style={{ fontSize: '0.7rem', color: '#a7f3d0', fontWeight: '600' }}>Bilal</div>
-                      <div style={{ fontSize: '0.88rem', fontWeight: '700', marginTop: '0.1rem' }}>
-                        {upcomingFriday.bilal_name || '-'}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {upcomingFriday.khutbah_title && (
-                  <div
-                    style={{
-                      backgroundColor: 'rgba(0,0,0,0.22)',
-                      padding: '0.55rem 0.8rem',
-                      borderRadius: '8px',
-                      borderLeft: '3px solid #fbbf24',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      fontSize: '0.82rem'
-                    }}
-                  >
-                    <BookOpen size={14} color="#fde68a" style={{ flexShrink: 0 }} />
-                    <span>
-                      <strong style={{ color: '#fde68a' }}>Khutbah:</strong> {upcomingFriday.khutbah_title}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Compact Schedule List */}
+          {fridaySchedules.length === 0 ? (
+            <div
+              style={{
+                padding: '0.85rem 1rem',
+                borderRadius: '10px',
+                backgroundColor: '#F8FAF9',
+                border: '1px solid rgba(0, 0, 0, 0.05)',
+                fontSize: '0.84rem',
+                color: 'var(--color-text-muted)',
+                textAlign: 'center'
+              }}
+            >
+              Jadual mingguan baharu akan dikemaskini oleh pihak pengurusan masjid.
+            </div>
+          ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: '0.15rem' }}>
-                Senarai Jadual Mingguan
-              </div>
-              {fridaySchedules.slice(0, 4).map((f) => {
-                const isFeatured = f.id === upcomingFriday?.id;
+              {fridaySchedules.slice(0, 3).map((f) => {
+                const isCurrent = f.id === upcomingFriday?.id;
                 return (
                   <div
                     key={f.id}
@@ -235,39 +267,42 @@ const ImamScheduleWidget: React.FC = () => {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      padding: '0.6rem 0.8rem',
+                      padding: '0.6rem 0.85rem',
                       borderRadius: '10px',
-                      backgroundColor: isFeatured ? '#ecfdf5' : '#f8fafc',
-                      border: isFeatured ? '1px solid #a7f3d0' : '1px solid #e2e8f0',
-                      fontSize: '0.84rem'
+                      backgroundColor: isCurrent ? 'var(--color-bg-alt)' : '#F8FAF9',
+                      border: isCurrent ? '1px solid rgba(10, 79, 50, 0.2)' : '1px solid rgba(0, 0, 0, 0.05)',
+                      fontSize: '0.86rem'
                     }}
                   >
-                    <div>
-                      <div style={{ fontWeight: '700', color: '#0f172a' }}>
-                        {formatDateDisplay(f.friday_date)}
-                      </div>
-                      {f.khutbah_title && (
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                          {f.khutbah_title}
-                        </div>
-                      )}
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontWeight: '700', color: '#059669' }}>
-                        {f.imam_name || '-'}
-                      </div>
-                      {f.bilal_name && (
-                        <div style={{ fontSize: '0.73rem', color: '#64748b' }}>
-                          Bilal: {f.bilal_name}
-                        </div>
-                      )}
-                    </div>
+                    <span style={{ fontWeight: 600, color: 'var(--color-text-main)' }}>
+                      {formatDateDisplay(f.friday_date)}
+                    </span>
+                    <span style={{ fontWeight: 700, color: 'var(--color-primary)' }}>
+                      {f.imam_name || '-'}
+                    </span>
                   </div>
                 );
               })}
             </div>
-          </>
-        )}
+          )}
+        </div>
+      </div>
+
+      {/* Footer note */}
+      <div
+        style={{
+          marginTop: '1rem',
+          paddingTop: '0.75rem',
+          borderTop: '1px solid rgba(0, 0, 0, 0.06)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          fontSize: '0.82rem',
+          color: 'var(--color-text-muted)'
+        }}
+      >
+        <span>Waktu Solat Jumaat</span>
+        <strong style={{ color: 'var(--color-primary-dark)', fontSize: '0.9rem' }}>Setiap Jumaat • 12:20 Tgh Hari</strong>
       </div>
     </div>
   );
