@@ -12,8 +12,6 @@ interface TabungWeek {
 const TabungJumaatWidget: React.FC = () => {
   const [weeks, setWeeks] = useState<TabungWeek[]>([]);
   const [overallTotal, setOverallTotal] = useState<number>(0);
-  const [overallCash, setOverallCash] = useState<number>(0);
-  const [overallOnline, setOverallOnline] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -23,8 +21,6 @@ const TabungJumaatWidget: React.FC = () => {
         if (json.success) {
           setWeeks(json.weeks || []);
           setOverallTotal(Number(json.overall_total || 0));
-          setOverallCash(Number(json.overall_cash || 0));
-          setOverallOnline(Number(json.overall_online || 0));
         }
       })
       .catch((err) => console.error('Failed to load tabung jumaat:', err))
@@ -36,7 +32,7 @@ const TabungJumaatWidget: React.FC = () => {
       const [y, m, d] = iso.split('-').map(Number);
       return new Date(y, m - 1, d).toLocaleDateString('ms-MY', {
         day: 'numeric',
-        month: 'long',
+        month: 'short',
         year: 'numeric'
       });
     } catch {
@@ -50,181 +46,214 @@ const TabungJumaatWidget: React.FC = () => {
     <div
       style={{
         backgroundColor: 'white',
-        borderRadius: '16px',
-        padding: '1.75rem',
-        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05)',
-        border: '1px solid #e2e8f0',
+        borderRadius: '18px',
+        padding: '1.5rem',
+        boxShadow: '0 8px 20px -4px rgba(217, 119, 6, 0.12)',
+        border: '2px solid #d97706',
         display: 'flex',
         flexDirection: 'column',
-        gap: '1.25rem'
+        justifyContent: 'space-between',
+        height: '100%'
       }}
     >
-      {/* Header */}
+      <div>
+        {/* Header */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '0.75rem',
+            marginBottom: '1.15rem',
+            paddingBottom: '0.85rem',
+            borderBottom: '1px solid #e2e8f0'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div
+              style={{
+                backgroundColor: '#fef3c7',
+                color: '#d97706',
+                padding: '0.6rem',
+                borderRadius: '12px',
+                border: '1px solid #fde68a',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}
+            >
+              <Wallet size={22} />
+            </div>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.15rem', color: '#0f172a', fontWeight: '800' }}>
+                Kutipan Tabung Jumaat
+              </h2>
+              <p style={{ margin: '0.1rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+                Rekod infaq mingguan Masjid Al-Hadhari
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {loading ? (
+          <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
+            Memuatkan rekod kutipan...
+          </div>
+        ) : weeks.length === 0 ? (
+          <div
+            style={{
+              padding: '2rem 1rem',
+              textAlign: 'center',
+              backgroundColor: '#f8fafc',
+              borderRadius: '12px',
+              border: '1px dashed #cbd5e1',
+              color: '#64748b',
+              fontSize: '0.88rem'
+            }}
+          >
+            Belum ada rekod kutipan Tabung Jumaat direkodkan.
+          </div>
+        ) : (
+          <>
+            {/* Featured Latest Friday Collection Card */}
+            {latestWeek && (
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+                  borderRadius: '14px',
+                  padding: '1.15rem',
+                  color: 'white',
+                  marginBottom: '1rem',
+                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)'
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '0.4rem',
+                    marginBottom: '0.5rem'
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      backgroundColor: 'rgba(251, 191, 36, 0.2)',
+                      color: '#fde68a',
+                      padding: '0.2rem 0.65rem',
+                      borderRadius: '20px',
+                      fontSize: '0.73rem',
+                      fontWeight: '700'
+                    }}
+                  >
+                    <Calendar size={13} /> Kutipan Terkini
+                  </span>
+                  <span style={{ fontSize: '0.85rem', color: '#cbd5e1', fontWeight: '600' }}>
+                    Jumaat, {formatDateDisplay(latestWeek.friday_date)}
+                  </span>
+                </div>
+
+                <div style={{ fontSize: '1.9rem', fontWeight: '800', color: '#fbbf24', marginBottom: '0.75rem' }}>
+                  RM {latestWeek.total_amount.toFixed(2)}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                  <div
+                    style={{
+                      backgroundColor: 'rgba(255,255,255,0.08)',
+                      padding: '0.55rem 0.75rem',
+                      borderRadius: '9px',
+                      border: '1px solid rgba(255,255,255,0.1)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.72rem', color: '#94a3b8', fontWeight: '600' }}>
+                      <Banknote size={13} color="#34d399" /> Tunai
+                    </div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: '700', marginTop: '0.15rem', color: 'white' }}>
+                      RM {latestWeek.cash_amount.toFixed(2)}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      backgroundColor: 'rgba(255,255,255,0.08)',
+                      padding: '0.55rem 0.75rem',
+                      borderRadius: '9px',
+                      border: '1px solid rgba(255,255,255,0.1)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.72rem', color: '#94a3b8', fontWeight: '600' }}>
+                      <CreditCard size={13} color="#60a5fa" /> Online / QR
+                    </div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: '700', marginTop: '0.15rem', color: 'white' }}>
+                      RM {latestWeek.online_amount.toFixed(2)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Compact Weekly List */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: '0.15rem' }}>
+                Sejarah Kutipan Mingguan
+              </div>
+              {weeks.slice(0, 4).map((w, idx) => (
+                <div
+                  key={w.friday_date}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '0.6rem 0.8rem',
+                    borderRadius: '10px',
+                    backgroundColor: idx === 0 ? '#fffbeb' : '#f8fafc',
+                    border: idx === 0 ? '1px solid #fde68a' : '1px solid #e2e8f0',
+                    fontSize: '0.84rem'
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: '700', color: '#0f172a' }}>
+                      Jumaat, {formatDateDisplay(w.friday_date)}
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: '#64748b' }}>
+                      Tunai: RM {w.cash_amount.toFixed(2)} • Online: RM {w.online_amount.toFixed(2)}
+                    </div>
+                  </div>
+                  <div style={{ fontWeight: '800', color: '#059669', fontSize: '0.92rem' }}>
+                    RM {w.total_amount.toFixed(2)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Footer Total Badge */}
       <div
         style={{
+          marginTop: '1rem',
+          paddingTop: '0.75rem',
+          borderTop: '1px solid #f1f5f9',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-          borderBottom: '1px solid #f1f5f9',
-          paddingBottom: '1rem'
+          fontSize: '0.84rem'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div
-            style={{
-              backgroundColor: '#fef3c7',
-              color: '#d97706',
-              padding: '0.65rem',
-              borderRadius: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <Wallet size={24} />
-          </div>
-          <div>
-            <h2 style={{ margin: 0, fontSize: '1.35rem', color: '#0f172a', fontWeight: '700' }}>
-              Kutipan Tabung Jumaat Mingguan
-            </h2>
-            <p style={{ margin: '0.15rem 0 0', fontSize: '0.85rem', color: '#64748b' }}>
-              Laporan telus kutipan infaq & derma Tabung Jumaat Masjid Al-Hadhari setiap minggu
-            </p>
-          </div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: '#ecfdf5',
-            border: '1px solid #a7f3d0',
-            padding: '0.45rem 0.9rem',
-            borderRadius: '10px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem'
-          }}
-        >
-          <TrendingUp size={16} color="#059669" />
-          <span style={{ fontSize: '0.82rem', color: '#065f46', fontWeight: '600' }}>
-            Jumlah Terkumpul: <strong>RM {overallTotal.toFixed(2)}</strong>
-          </span>
-        </div>
+        <span style={{ color: '#64748b', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <TrendingUp size={15} color="#d97706" /> Jumlah Terkumpul
+        </span>
+        <span style={{ fontWeight: '800', color: '#b45309', fontSize: '0.95rem' }}>
+          RM {overallTotal.toFixed(2)}
+        </span>
       </div>
-
-      {loading ? (
-        <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
-          Memuatkan rekod kutipan Tabung Jumaat...
-        </div>
-      ) : weeks.length === 0 ? (
-        <div style={{ padding: '2rem', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '12px', color: '#64748b' }}>
-          Belum ada rekod kutipan Tabung Jumaat direkodkan.
-        </div>
-      ) : (
-        <>
-          {/* Highlight Latest Friday Collection */}
-          {latestWeek && (
-            <div
-              style={{
-                background: 'linear-gradient(135deg, #064e3b 0%, #047857 100%)',
-                borderRadius: '14px',
-                padding: '1.5rem',
-                color: 'white',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '1.25rem',
-                alignItems: 'center'
-              }}
-            >
-              <div>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', backgroundColor: 'rgba(255,255,255,0.18)', padding: '0.25rem 0.7rem', borderRadius: '20px', fontSize: '0.78rem', fontWeight: '700', marginBottom: '0.5rem' }}>
-                  <Calendar size={14} /> Kutipan Minggu Terkini
-                </div>
-                <div style={{ fontSize: '0.95rem', color: '#a7f3d0', fontWeight: '600' }}>
-                  Jumaat, {formatDateDisplay(latestWeek.friday_date)}
-                </div>
-                <div style={{ fontSize: '2.25rem', fontWeight: '800', marginTop: '0.25rem', color: '#fde68a' }}>
-                  RM {latestWeek.total_amount.toFixed(2)}
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                <div style={{ backgroundColor: 'rgba(255,255,255,0.12)', padding: '0.9rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.15)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem', color: '#a7f3d0', fontWeight: '600' }}>
-                    <Banknote size={15} /> Tunai (Peti Tabung)
-                  </div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: '700', marginTop: '0.3rem', color: 'white' }}>
-                    RM {latestWeek.cash_amount.toFixed(2)}
-                  </div>
-                </div>
-
-                <div style={{ backgroundColor: 'rgba(255,255,255,0.12)', padding: '0.9rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.15)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem', color: '#a7f3d0', fontWeight: '600' }}>
-                    <CreditCard size={15} /> Online / QR Bank
-                  </div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: '700', marginTop: '0.3rem', color: 'white' }}>
-                    RM {latestWeek.online_amount.toFixed(2)}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Weekly History Table */}
-          <div style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '500px' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                  <th style={{ padding: '0.85rem 1rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Minggu (Tarikh Jumaat)</th>
-                  <th style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Tunai (RM)</th>
-                  <th style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Online / QR (RM)</th>
-                  <th style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Jumlah Mingguan (RM)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {weeks.slice(0, 8).map((w, idx) => (
-                  <tr
-                    key={w.friday_date}
-                    style={{
-                      backgroundColor: idx === 0 ? '#f0fdf4' : idx % 2 === 0 ? 'white' : '#f8fafc',
-                      borderBottom: '1px solid #e2e8f0'
-                    }}
-                  >
-                    <td style={{ padding: '0.85rem 1rem', fontWeight: '700', color: '#0f172a', fontSize: '0.9rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span>Jumaat, {formatDateDisplay(w.friday_date)}</span>
-                        {idx === 0 && (
-                          <span style={{ backgroundColor: '#059669', color: 'white', fontSize: '0.68rem', padding: '0.1rem 0.45rem', borderRadius: '10px', fontWeight: '700' }}>
-                            Terkini
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#334155', fontWeight: '600', fontSize: '0.9rem' }}>
-                      {w.cash_amount.toFixed(2)}
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#2563eb', fontWeight: '600', fontSize: '0.9rem' }}>
-                      {w.online_amount.toFixed(2)}
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#059669', fontWeight: '800', fontSize: '0.95rem' }}>
-                      RM {w.total_amount.toFixed(2)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr style={{ backgroundColor: '#f8fafc', borderTop: '2px solid #cbd5e1', fontWeight: '700' }}>
-                  <td style={{ padding: '0.85rem 1rem', color: '#0f172a', fontSize: '0.9rem' }}>Jumlah Keseluruhan</td>
-                  <td style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#334155', fontSize: '0.9rem' }}>{overallCash.toFixed(2)}</td>
-                  <td style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#2563eb', fontSize: '0.9rem' }}>{overallOnline.toFixed(2)}</td>
-                  <td style={{ padding: '0.85rem 1rem', textAlign: 'right', color: '#059669', fontSize: '0.95rem', fontWeight: '800' }}>RM {overallTotal.toFixed(2)}</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </>
-      )}
     </div>
   );
 };

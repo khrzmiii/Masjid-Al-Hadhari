@@ -44,13 +44,18 @@ const PublicPortal: React.FC = () => {
           <PrayerTimes />
         </div>
 
-        {/* Jadual Bertugas Imam (Harian & Solat Jumaat) */}
-        <div style={{ maxWidth: '1200px', margin: '0 auto 2.5rem' }}>
+        {/* Dua Border Bersebelahan: Jadual Imam Solat Jumaat & Kutipan Tabung Jumaat */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gap: '1.5rem',
+            maxWidth: '980px',
+            margin: '0 auto 3rem',
+            alignItems: 'stretch'
+          }}
+        >
           <ImamScheduleWidget />
-        </div>
-
-        {/* Kutipan Tabung Jumaat Mingguan */}
-        <div style={{ maxWidth: '1200px', margin: '0 auto 3rem' }}>
           <TabungJumaatWidget />
         </div>
 

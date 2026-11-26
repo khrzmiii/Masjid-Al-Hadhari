@@ -1259,7 +1259,7 @@ router.get('/public/imam-schedules', async (req: Request, res: Response) => {
     );
 
     const staffSuggestions = await db.all(
-      "SELECT id, name, role FROM users WHERE role NOT IN ('public', 'pending') ORDER BY name ASC"
+      "SELECT id, name, role FROM users WHERE role IN ('imam_kariah', 'imam_rawatib') OR role LIKE 'imam%' ORDER BY name ASC"
     );
 
     res.status(200).json({

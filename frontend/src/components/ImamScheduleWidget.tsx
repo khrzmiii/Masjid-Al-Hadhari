@@ -1,16 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, UserCheck, ChevronLeft, ChevronRight, BookOpen, Users, Clock } from 'lucide-react';
-
-interface DailySchedule {
-  id?: string;
-  schedule_date: string;
-  subuh_imam?: string;
-  zohor_imam?: string;
-  asar_imam?: string;
-  maghrib_imam?: string;
-  isyak_imam?: string;
-  notes?: string;
-}
+import { Calendar, UserCheck, BookOpen } from 'lucide-react';
 
 interface FridaySchedule {
   id: string;
@@ -28,22 +17,9 @@ const formatLocalDateISO = (d: Date): string => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
-const getMondayOfWeek = (d: Date): Date => {
-  const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const day = copy.getDay(); // 0=Sun, 1=Mon, ...
-  const diff = day === 0 ? -6 : 1 - day;
-  copy.setDate(copy.getDate() + diff);
-  return copy;
-};
-
-const DAY_NAMES_MS = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
-
 const ImamScheduleWidget: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'daily' | 'friday'>('daily');
-  const [dailySchedules, setDailySchedules] = useState<DailySchedule[]>([]);
   const [fridaySchedules, setFridaySchedules] = useState<FridaySchedule[]>([]);
   const [loading, setLoading] = useState(true);
-  const [weekMonday, setWeekMonday] = useState<Date>(() => getMondayOfWeek(new Date()));
 
   const todayISO = formatLocalDateISO(new Date());
 
@@ -52,36 +28,15 @@ const ImamScheduleWidget: React.FC = () => {
       .then((res) => res.json())
       .then((json) => {
         if (json.success) {
-          setDailySchedules(json.dailySchedules || []);
           setFridaySchedules(json.fridaySchedules || []);
         }
       })
-      .catch((err) => console.error('Failed to load imam schedules:', err))
+      .catch((err) => console.error('Failed to load friday schedules:', err))
       .finally(() => setLoading(false));
   }, []);
 
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const dt = new Date(weekMonday.getFullYear(), weekMonday.getMonth(), weekMonday.getDate() + i);
-    const iso = formatLocalDateISO(dt);
-    const found = dailySchedules.find((s) => s.schedule_date === iso);
-    return {
-      dayName: DAY_NAMES_MS[i],
-      dateObj: dt,
-      iso,
-      isToday: iso === todayISO,
-      schedule: found
-    };
-  });
-
-  const todaySchedule = dailySchedules.find((s) => s.schedule_date === todayISO);
-
-  // Find featured Friday (next upcoming Friday or most recent Friday)
   const sortedFridaysAsc = [...fridaySchedules].sort((a, b) => a.friday_date.localeCompare(b.friday_date));
   const upcomingFriday = sortedFridaysAsc.find((f) => f.friday_date >= todayISO) || fridaySchedules[0] || null;
-
-  const changeWeek = (offsetWeeks: number) => {
-    setWeekMonday((prev) => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + offsetWeeks * 7));
-  };
 
   const formatDateDisplay = (iso: string) => {
     try {
@@ -100,400 +55,220 @@ const ImamScheduleWidget: React.FC = () => {
     <div
       style={{
         backgroundColor: 'white',
-        borderRadius: '16px',
-        padding: '1.75rem',
-        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05)',
-        border: '1px solid #e2e8f0'
+        borderRadius: '18px',
+        padding: '1.5rem',
+        boxShadow: '0 8px 20px -4px rgba(5, 150, 105, 0.1)',
+        border: '2px solid #059669',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        height: '100%'
       }}
     >
-      {/* Header & Mode Switcher */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '1rem',
-          marginBottom: '1.5rem',
-          borderBottom: '1px solid #f1f5f9',
-          paddingBottom: '1rem'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+      <div>
+        {/* Header */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            marginBottom: '1.15rem',
+            paddingBottom: '0.85rem',
+            borderBottom: '1px solid #e2e8f0'
+          }}
+        >
           <div
             style={{
               backgroundColor: '#ecfdf5',
               color: '#059669',
-              padding: '0.65rem',
+              padding: '0.6rem',
               borderRadius: '12px',
+              border: '1px solid #a7f3d0',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center'
+              justifyContent: 'center',
+              flexShrink: 0
             }}
           >
-            <UserCheck size={24} />
+            <UserCheck size={22} />
           </div>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.35rem', color: '#0f172a', fontWeight: '700' }}>
-              Jadual Bertugas Imam & Solat Jumaat
+            <h2 style={{ margin: 0, fontSize: '1.15rem', color: '#0f172a', fontWeight: '800' }}>
+              Jadual Imam Solat Jumaat
             </h2>
-            <p style={{ margin: '0.15rem 0 0', fontSize: '0.85rem', color: '#64748b' }}>
-              Senarai tugasan imam solat fardhu harian & pegawai solat Jumaat
+            <p style={{ margin: '0.1rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+              Senarai petugas Solat Jumaat Masjid Al-Hadhari
             </p>
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            backgroundColor: '#f1f5f9',
-            padding: '0.25rem',
-            borderRadius: '10px',
-            gap: '0.25rem'
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setActiveTab('daily')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: '8px',
-              border: 'none',
-              cursor: 'pointer',
-              fontWeight: '600',
-              fontSize: '0.85rem',
-              backgroundColor: activeTab === 'daily' ? '#059669' : 'transparent',
-              color: activeTab === 'daily' ? 'white' : '#475569',
-              transition: 'all 0.2s',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem'
-            }}
-          >
-            <Clock size={15} />
-            <span>Solat Harian (5 Waktu)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('friday')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: '8px',
-              border: 'none',
-              cursor: 'pointer',
-              fontWeight: '600',
-              fontSize: '0.85rem',
-              backgroundColor: activeTab === 'friday' ? '#059669' : 'transparent',
-              color: activeTab === 'friday' ? 'white' : '#475569',
-              transition: 'all 0.2s',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem'
-            }}
-          >
-            <BookOpen size={15} />
-            <span>Penugasan Solat Jumaat</span>
-          </button>
-        </div>
-      </div>
-
-      {loading ? (
-        <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
-          Memuatkan jadual bertugas...
-        </div>
-      ) : activeTab === 'daily' ? (
-        <div>
-          {/* Today's Imam Highlight Banner */}
+        {loading ? (
+          <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
+            Memuatkan jadual Solat Jumaat...
+          </div>
+        ) : fridaySchedules.length === 0 ? (
           <div
             style={{
-              background: 'linear-gradient(135deg, #064e3b 0%, #047857 100%)',
+              padding: '2rem 1rem',
+              textAlign: 'center',
+              backgroundColor: '#f8fafc',
               borderRadius: '12px',
-              padding: '1.25rem 1.5rem',
-              color: 'white',
-              marginBottom: '1.5rem'
+              border: '1px dashed #cbd5e1',
+              color: '#64748b',
+              fontSize: '0.88rem'
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '0.5rem',
-                marginBottom: '0.85rem'
-              }}
-            >
-              <span style={{ fontWeight: '700', fontSize: '0.95rem', color: '#a7f3d0', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Calendar size={16} /> Imam Bertugas Hari Ini ({formatDateDisplay(todayISO)})
-              </span>
-              {todaySchedule?.notes && (
-                <span style={{ fontSize: '0.8rem', backgroundColor: 'rgba(255,255,255,0.15)', padding: '0.2rem 0.6rem', borderRadius: '6px' }}>
-                  Catatan: {todaySchedule.notes}
-                </span>
-              )}
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
-                gap: '0.75rem'
-              }}
-            >
-              {[
-                { label: 'Subuh', val: todaySchedule?.subuh_imam },
-                { label: 'Zohor', val: todaySchedule?.zohor_imam },
-                { label: 'Asar', val: todaySchedule?.asar_imam },
-                { label: 'Maghrib', val: todaySchedule?.maghrib_imam },
-                { label: 'Isyak', val: todaySchedule?.isyak_imam }
-              ].map((p) => (
+            Belum ada jadual bertugas Imam Solat Jumaat ditetapkan buat masa ini.
+          </div>
+        ) : (
+          <>
+            {/* Featured Upcoming / Latest Friday Card */}
+            {upcomingFriday && (
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #064e3b 0%, #047857 100%)',
+                  borderRadius: '14px',
+                  padding: '1.15rem',
+                  color: 'white',
+                  marginBottom: '1rem',
+                  boxShadow: '0 4px 12px rgba(4, 120, 87, 0.25)'
+                }}
+              >
                 <div
-                  key={p.label}
                   style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                    borderRadius: '8px',
-                    padding: '0.65rem 0.85rem',
-                    border: '1px solid rgba(255, 255, 255, 0.15)'
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '0.4rem',
+                    marginBottom: '0.85rem'
                   }}
                 >
-                  <div style={{ fontSize: '0.75rem', color: '#a7f3d0', fontWeight: '600', textTransform: 'uppercase' }}>
-                    {p.label}
-                  </div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: '700', marginTop: '0.2rem', color: 'white' }}>
-                    {p.val || '-'}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Week Navigation */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-              marginBottom: '1rem'
-            }}
-          >
-            <div style={{ fontWeight: '700', color: '#1e293b', fontSize: '0.95rem' }}>
-              Minggu: {formatDateDisplay(weekDays[0].iso)} – {formatDateDisplay(weekDays[6].iso)}
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button
-                type="button"
-                onClick={() => changeWeek(-1)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.25rem',
-                  padding: '0.4rem 0.75rem',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: 'white',
-                  color: '#334155',
-                  cursor: 'pointer',
-                  fontSize: '0.85rem',
-                  fontWeight: '600'
-                }}
-              >
-                <ChevronLeft size={16} /> Minggu Sebelum
-              </button>
-              <button
-                type="button"
-                onClick={() => setWeekMonday(getMondayOfWeek(new Date()))}
-                style={{
-                  padding: '0.4rem 0.75rem',
-                  borderRadius: '8px',
-                  border: '1px solid #059669',
-                  backgroundColor: '#ecfdf5',
-                  color: '#059669',
-                  cursor: 'pointer',
-                  fontSize: '0.85rem',
-                  fontWeight: '600'
-                }}
-              >
-                Minggu Ini
-              </button>
-              <button
-                type="button"
-                onClick={() => changeWeek(1)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.25rem',
-                  padding: '0.4rem 0.75rem',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: 'white',
-                  color: '#334155',
-                  cursor: 'pointer',
-                  fontSize: '0.85rem',
-                  fontWeight: '600'
-                }}
-              >
-                Minggu Depan <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-
-          {/* Weekly Schedule Table */}
-          <div style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '640px' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                  <th style={{ padding: '0.85rem 1rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Hari & Tarikh</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Subuh</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Zohor</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Asar</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Maghrib</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Isyak</th>
-                </tr>
-              </thead>
-              <tbody>
-                {weekDays.map((wd, idx) => (
-                  <tr
-                    key={wd.iso}
+                  <span
                     style={{
-                      backgroundColor: wd.isToday ? '#ecfdf5' : idx % 2 === 0 ? 'white' : '#f8fafc',
-                      borderBottom: '1px solid #e2e8f0'
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      backgroundColor: 'rgba(255,255,255,0.18)',
+                      padding: '0.2rem 0.65rem',
+                      borderRadius: '20px',
+                      fontSize: '0.73rem',
+                      fontWeight: '700'
                     }}
                   >
-                    <td style={{ padding: '0.85rem 1rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontWeight: '700', color: wd.isToday ? '#047857' : '#0f172a', fontSize: '0.9rem' }}>
-                          {wd.dayName}
-                        </span>
-                        {wd.isToday && (
-                          <span style={{ backgroundColor: '#059669', color: 'white', fontSize: '0.7rem', padding: '0.1rem 0.45rem', borderRadius: '10px', fontWeight: '700' }}>
-                            Hari Ini
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                        {formatDateDisplay(wd.iso)}
-                      </div>
-                    </td>
-                    <td style={{ padding: '0.85rem 0.75rem', color: '#1e293b', fontWeight: wd.schedule?.subuh_imam ? '600' : '400', fontSize: '0.88rem' }}>
-                      {wd.schedule?.subuh_imam || <span style={{ color: '#94a3b8' }}>-</span>}
-                    </td>
-                    <td style={{ padding: '0.85rem 0.75rem', color: '#1e293b', fontWeight: wd.schedule?.zohor_imam ? '600' : '400', fontSize: '0.88rem' }}>
-                      {wd.schedule?.zohor_imam || <span style={{ color: '#94a3b8' }}>-</span>}
-                    </td>
-                    <td style={{ padding: '0.85rem 0.75rem', color: '#1e293b', fontWeight: wd.schedule?.asar_imam ? '600' : '400', fontSize: '0.88rem' }}>
-                      {wd.schedule?.asar_imam || <span style={{ color: '#94a3b8' }}>-</span>}
-                    </td>
-                    <td style={{ padding: '0.85rem 0.75rem', color: '#1e293b', fontWeight: wd.schedule?.maghrib_imam ? '600' : '400', fontSize: '0.88rem' }}>
-                      {wd.schedule?.maghrib_imam || <span style={{ color: '#94a3b8' }}>-</span>}
-                    </td>
-                    <td style={{ padding: '0.85rem 0.75rem', color: '#1e293b', fontWeight: wd.schedule?.isyak_imam ? '600' : '400', fontSize: '0.88rem' }}>
-                      {wd.schedule?.isyak_imam || <span style={{ color: '#94a3b8' }}>-</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        /* Tab 2: Penugasan Solat Jumaat */
-        <div>
-          {fridaySchedules.length === 0 ? (
-            <div style={{ padding: '2.5rem', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '12px', color: '#64748b' }}>
-              Tiada rekod penugasan Solat Jumaat dijadualkan buat masa ini.
-            </div>
-          ) : (
-            <>
-              {upcomingFriday && (
+                    <Calendar size={13} /> Minggu Jumaat
+                  </span>
+                  <span style={{ fontWeight: '800', fontSize: '0.92rem', color: '#fde68a' }}>
+                    {formatDateDisplay(upcomingFriday.friday_date)}
+                  </span>
+                </div>
+
+                {/* Main Imam Highlight */}
                 <div
                   style={{
-                    background: 'linear-gradient(135deg, #064e3b 0%, #047857 100%)',
-                    borderRadius: '14px',
-                    padding: '1.5rem',
-                    color: 'white',
-                    marginBottom: '1.5rem'
+                    backgroundColor: 'rgba(255,255,255,0.13)',
+                    padding: '0.75rem 0.9rem',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(255,255,255,0.2)',
+                    marginBottom: (upcomingFriday.khatib_name || upcomingFriday.bilal_name || upcomingFriday.khutbah_title) ? '0.65rem' : 0
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
-                    <span style={{ backgroundColor: 'rgba(255,255,255,0.2)', padding: '0.25rem 0.75rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: '700' }}>
-                      Penugasan Solat Jumaat Terkini / Akan Datang
-                    </span>
-                    <span style={{ fontWeight: '700', fontSize: '1rem', color: '#fde68a' }}>
-                      Jumaat, {formatDateDisplay(upcomingFriday.friday_date)}
-                    </span>
+                  <div style={{ fontSize: '0.72rem', color: '#a7f3d0', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                    Imam Solat Jumaat
                   </div>
-
-                  {upcomingFriday.khutbah_title && (
-                    <div style={{ marginBottom: '1rem', backgroundColor: 'rgba(0,0,0,0.2)', padding: '0.75rem 1rem', borderRadius: '8px', borderLeft: '4px solid #fbbf24' }}>
-                      <div style={{ fontSize: '0.75rem', color: '#fde68a', fontWeight: '600', textTransform: 'uppercase' }}>Tajuk Khutbah</div>
-                      <div style={{ fontSize: '1.05rem', fontWeight: '700', marginTop: '0.15rem' }}>{upcomingFriday.khutbah_title}</div>
-                    </div>
-                  )}
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
-                    <div style={{ backgroundColor: 'rgba(255,255,255,0.12)', padding: '1rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.15)' }}>
-                      <div style={{ fontSize: '0.78rem', color: '#a7f3d0', fontWeight: '600', textTransform: 'uppercase' }}>Khatib</div>
-                      <div style={{ fontSize: '1.1rem', fontWeight: '700', marginTop: '0.25rem' }}>{upcomingFriday.khatib_name || '-'}</div>
-                    </div>
-                    <div style={{ backgroundColor: 'rgba(255,255,255,0.12)', padding: '1rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.15)' }}>
-                      <div style={{ fontSize: '0.78rem', color: '#a7f3d0', fontWeight: '600', textTransform: 'uppercase' }}>Imam</div>
-                      <div style={{ fontSize: '1.1rem', fontWeight: '700', marginTop: '0.25rem' }}>{upcomingFriday.imam_name || '-'}</div>
-                    </div>
-                    <div style={{ backgroundColor: 'rgba(255,255,255,0.12)', padding: '1rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.15)' }}>
-                      <div style={{ fontSize: '0.78rem', color: '#a7f3d0', fontWeight: '600', textTransform: 'uppercase' }}>Bilal</div>
-                      <div style={{ fontSize: '1.1rem', fontWeight: '700', marginTop: '0.25rem' }}>{upcomingFriday.bilal_name || '-'}</div>
-                    </div>
+                  <div style={{ fontSize: '1.1rem', fontWeight: '800', marginTop: '0.15rem', color: 'white' }}>
+                    {upcomingFriday.imam_name || '-'}
                   </div>
                 </div>
-              )}
 
-              {/* Full Friday Schedule List */}
-              <div style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '580px' }}>
-                  <thead>
-                    <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                      <th style={{ padding: '0.85rem 1rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Tarikh Jumaat</th>
-                      <th style={{ padding: '0.85rem 1rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Khatib</th>
-                      <th style={{ padding: '0.85rem 1rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Imam</th>
-                      <th style={{ padding: '0.85rem 1rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Bilal</th>
-                      <th style={{ padding: '0.85rem 1rem', textAlign: 'left', color: '#475569', fontSize: '0.85rem', fontWeight: '700' }}>Tajuk Khutbah / Catatan</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {fridaySchedules.slice(0, 8).map((f, idx) => (
-                      <tr
-                        key={f.id}
-                        style={{
-                          backgroundColor: f.id === upcomingFriday?.id ? '#ecfdf5' : idx % 2 === 0 ? 'white' : '#f8fafc',
-                          borderBottom: '1px solid #e2e8f0'
-                        }}
-                      >
-                        <td style={{ padding: '0.85rem 1rem', fontWeight: '700', color: '#0f172a', fontSize: '0.9rem' }}>
-                          {formatDateDisplay(f.friday_date)}
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem', color: '#1e293b', fontWeight: '600', fontSize: '0.9rem' }}>
-                          {f.khatib_name || '-'}
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem', color: '#1e293b', fontWeight: '600', fontSize: '0.9rem' }}>
-                          {f.imam_name || '-'}
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem', color: '#1e293b', fontWeight: '600', fontSize: '0.9rem' }}>
-                          {f.bilal_name || '-'}
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem', color: '#64748b', fontSize: '0.85rem' }}>
-                          {f.khutbah_title || '-'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {/* Khatib & Bilal mini row if present */}
+                {(upcomingFriday.khatib_name || upcomingFriday.bilal_name) && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: upcomingFriday.khutbah_title ? '0.65rem' : 0 }}>
+                    <div style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '0.55rem 0.75rem', borderRadius: '8px' }}>
+                      <div style={{ fontSize: '0.7rem', color: '#a7f3d0', fontWeight: '600' }}>Khatib</div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: '700', marginTop: '0.1rem' }}>
+                        {upcomingFriday.khatib_name || upcomingFriday.imam_name || '-'}
+                      </div>
+                    </div>
+                    <div style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '0.55rem 0.75rem', borderRadius: '8px' }}>
+                      <div style={{ fontSize: '0.7rem', color: '#a7f3d0', fontWeight: '600' }}>Bilal</div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: '700', marginTop: '0.1rem' }}>
+                        {upcomingFriday.bilal_name || '-'}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {upcomingFriday.khutbah_title && (
+                  <div
+                    style={{
+                      backgroundColor: 'rgba(0,0,0,0.22)',
+                      padding: '0.55rem 0.8rem',
+                      borderRadius: '8px',
+                      borderLeft: '3px solid #fbbf24',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      fontSize: '0.82rem'
+                    }}
+                  >
+                    <BookOpen size={14} color="#fde68a" style={{ flexShrink: 0 }} />
+                    <span>
+                      <strong style={{ color: '#fde68a' }}>Khutbah:</strong> {upcomingFriday.khutbah_title}
+                    </span>
+                  </div>
+                )}
               </div>
-            </>
-          )}
-        </div>
-      )}
+            )}
+
+            {/* Compact Schedule List */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: '0.15rem' }}>
+                Senarai Jadual Mingguan
+              </div>
+              {fridaySchedules.slice(0, 4).map((f) => {
+                const isFeatured = f.id === upcomingFriday?.id;
+                return (
+                  <div
+                    key={f.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '0.6rem 0.8rem',
+                      borderRadius: '10px',
+                      backgroundColor: isFeatured ? '#ecfdf5' : '#f8fafc',
+                      border: isFeatured ? '1px solid #a7f3d0' : '1px solid #e2e8f0',
+                      fontSize: '0.84rem'
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: '700', color: '#0f172a' }}>
+                        {formatDateDisplay(f.friday_date)}
+                      </div>
+                      {f.khutbah_title && (
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                          {f.khutbah_title}
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontWeight: '700', color: '#059669' }}>
+                        {f.imam_name || '-'}
+                      </div>
+                      {f.bilal_name && (
+                        <div style={{ fontSize: '0.73rem', color: '#64748b' }}>
+                          Bilal: {f.bilal_name}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 };
