@@ -1223,6 +1223,291 @@ router.put('/admin/inventory/loans/:id/return', verifyToken, verifyRole(['ajk_pe
   }
 });
 
+// --- Imam & Friday Prayer Schedule + Weekly Tabung Jumaat Endpoints ---
+
+const IMAM_SCHEDULE_ROLES = [
+  'super_admin',
+  'pengerusi',
+  'timbalan_pengerusi',
+  'setiausaha',
+  'penolong_setiausaha',
+  'imam_kariah',
+  'imam_rawatib',
+  'ajk_dakwah'
+];
+
+// Public: Get Daily Imam Schedules & Friday Prayer Assignments
+router.get('/public/imam-schedules', async (req: Request, res: Response) => {
+  try {
+    const db = await getDb();
+    const { startDate, endDate } = req.query;
+
+    let dailySchedules;
+    if (startDate && endDate) {
+      dailySchedules = await db.all(
+        'SELECT * FROM daily_imam_schedules WHERE schedule_date >= ? AND schedule_date <= ? ORDER BY schedule_date ASC',
+        [String(startDate), String(endDate)]
+      );
+    } else {
+      dailySchedules = await db.all(
+        'SELECT * FROM daily_imam_schedules ORDER BY schedule_date ASC'
+      );
+    }
+
+    const fridaySchedules = await db.all(
+      'SELECT * FROM friday_prayer_schedules ORDER BY friday_date DESC'
+    );
+
+    const staffSuggestions = await db.all(
+      "SELECT id, name, role FROM users WHERE role NOT IN ('public', 'pending') ORDER BY name ASC"
+    );
+
+    res.status(200).json({
+      success: true,
+      dailySchedules: dailySchedules || [],
+      fridaySchedules: fridaySchedules || [],
+      staffSuggestions: staffSuggestions || []
+    });
+  } catch (err) {
+    console.error('Error fetching imam schedules:', err);
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+// Public: Get Weekly Tabung Jumaat Collection Summary
+router.get('/public/tabung-jumaat', async (req: Request, res: Response) => {
+  try {
+    const db = await getDb();
+    const rows = await db.all(
+      "SELECT id, account_code, amount, type, payment_method, category, description, created_at FROM transactions WHERE category = 'Tabung Jumaat' AND type = 'income' ORDER BY created_at DESC"
+    );
+
+    const getFridayCycleDate = (createdAt: any): string => {
+      const dt = createdAt ? new Date(createdAt) : new Date();
+      // Convert to Malaysia time (UTC+8)
+      const mytMs = dt.getTime() + 8 * 3600 * 1000;
+      const myt = new Date(mytMs);
+      const dayOfWeek = myt.getUTCDay(); // 0=Sun, 1=Mon, ..., 5=Fri, 6=Sat
+      const daysSinceFriday = (dayOfWeek - 5 + 7) % 7;
+      const fridayMs = mytMs - daysSinceFriday * 24 * 3600 * 1000;
+      const friday = new Date(fridayMs);
+      const yyyy = friday.getUTCFullYear();
+      const mm = String(friday.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(friday.getUTCDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    };
+
+    const weekMap: Record<
+      string,
+      {
+        friday_date: string;
+        cash_amount: number;
+        online_amount: number;
+        total_amount: number;
+        transaction_count: number;
+        items: any[];
+      }
+    > = {};
+
+    let overall_cash = 0;
+    let overall_online = 0;
+
+    for (const tx of rows || []) {
+      const fridayDate = getFridayCycleDate(tx.created_at);
+      if (!weekMap[fridayDate]) {
+        weekMap[fridayDate] = {
+          friday_date: fridayDate,
+          cash_amount: 0,
+          online_amount: 0,
+          total_amount: 0,
+          transaction_count: 0,
+          items: []
+        };
+      }
+
+      const amt = Number(tx.amount || 0);
+      const isCash =
+        tx.payment_method === 'Tunai' ||
+        (tx.account_code === 'TUNAI' && tx.payment_method !== 'Atas Talian' && tx.payment_method !== 'Cek');
+
+      if (isCash) {
+        weekMap[fridayDate].cash_amount += amt;
+        overall_cash += amt;
+      } else {
+        weekMap[fridayDate].online_amount += amt;
+        overall_online += amt;
+      }
+
+      weekMap[fridayDate].total_amount += amt;
+      weekMap[fridayDate].transaction_count += 1;
+      weekMap[fridayDate].items.push({
+        id: tx.id,
+        amount: amt,
+        is_cash: isCash,
+        payment_method: tx.payment_method,
+        account_code: tx.account_code,
+        description: tx.description,
+        created_at: tx.created_at
+      });
+    }
+
+    const weeks = Object.values(weekMap).sort((a, b) =>
+      b.friday_date.localeCompare(a.friday_date)
+    );
+
+    res.status(200).json({
+      success: true,
+      weeks,
+      overall_total: overall_cash + overall_online,
+      overall_cash,
+      overall_online
+    });
+  } catch (err) {
+    console.error('Error fetching tabung jumaat:', err);
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+// Admin: Upsert Daily Imam Schedules (Single or Batch of 7 days)
+router.post('/admin/imam-schedules/daily', verifyToken, verifyRole(IMAM_SCHEDULE_ROLES), async (req: AuthRequest, res: Response) => {
+  try {
+    const db = await getDb();
+    const modifiedBy = req.user?.name || 'Admin';
+    const schedules = Array.isArray(req.body.schedules) ? req.body.schedules : [req.body];
+
+    for (const item of schedules) {
+      const { schedule_date, subuh_imam, zohor_imam, asar_imam, maghrib_imam, isyak_imam, notes } = item;
+      if (!schedule_date) continue;
+
+      const existing = await db.get(
+        'SELECT id FROM daily_imam_schedules WHERE schedule_date = ?',
+        [schedule_date]
+      );
+
+      if (existing) {
+        await db.run(
+          `UPDATE daily_imam_schedules 
+           SET subuh_imam = ?, zohor_imam = ?, asar_imam = ?, maghrib_imam = ?, isyak_imam = ?, notes = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP 
+           WHERE schedule_date = ?`,
+          [
+            subuh_imam || null,
+            zohor_imam || null,
+            asar_imam || null,
+            maghrib_imam || null,
+            isyak_imam || null,
+            notes || null,
+            modifiedBy,
+            schedule_date
+          ]
+        );
+      } else {
+        const id = randomUUID();
+        await db.run(
+          `INSERT INTO daily_imam_schedules (id, schedule_date, subuh_imam, zohor_imam, asar_imam, maghrib_imam, isyak_imam, notes, updated_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            id,
+            schedule_date,
+            subuh_imam || null,
+            zohor_imam || null,
+            asar_imam || null,
+            maghrib_imam || null,
+            isyak_imam || null,
+            notes || null,
+            modifiedBy
+          ]
+        );
+      }
+    }
+
+    res.status(200).json({ success: true, message: 'Jadual bertugas imam harian berjaya disimpan.' });
+  } catch (err) {
+    console.error('Error saving daily imam schedule:', err);
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+// Admin: Delete a Daily Imam Schedule
+router.delete('/admin/imam-schedules/daily/:dateOrId', verifyToken, verifyRole(IMAM_SCHEDULE_ROLES), async (req: AuthRequest, res: Response) => {
+  try {
+    const db = await getDb();
+    const { dateOrId } = req.params;
+    await db.run(
+      'DELETE FROM daily_imam_schedules WHERE id = ? OR schedule_date = ?',
+      [dateOrId, dateOrId]
+    );
+    res.status(200).json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+// Admin: Upsert Friday Prayer Assignment
+router.post('/admin/imam-schedules/friday', verifyToken, verifyRole(IMAM_SCHEDULE_ROLES), async (req: AuthRequest, res: Response) => {
+  try {
+    const db = await getDb();
+    const modifiedBy = req.user?.name || 'Admin';
+    const { id, friday_date, khatib_name, imam_name, bilal_name, khutbah_title } = req.body;
+
+    if (!friday_date) {
+      return res.status(400).json({ error: 'Sila pilih tarikh Solat Jumaat.' });
+    }
+
+    const existing = id
+      ? await db.get('SELECT id FROM friday_prayer_schedules WHERE id = ?', [id])
+      : await db.get('SELECT id FROM friday_prayer_schedules WHERE friday_date = ?', [friday_date]);
+
+    if (existing) {
+      await db.run(
+        `UPDATE friday_prayer_schedules
+         SET friday_date = ?, khatib_name = ?, imam_name = ?, bilal_name = ?, khutbah_title = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [
+          friday_date,
+          khatib_name || null,
+          imam_name || null,
+          bilal_name || null,
+          khutbah_title || null,
+          modifiedBy,
+          existing.id
+        ]
+      );
+    } else {
+      const newId = randomUUID();
+      await db.run(
+        `INSERT INTO friday_prayer_schedules (id, friday_date, khatib_name, imam_name, bilal_name, khutbah_title, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newId,
+          friday_date,
+          khatib_name || null,
+          imam_name || null,
+          bilal_name || null,
+          khutbah_title || null,
+          modifiedBy
+        ]
+      );
+    }
+
+    res.status(200).json({ success: true, message: 'Penugasan Solat Jumaat berjaya disimpan.' });
+  } catch (err) {
+    console.error('Error saving friday schedule:', err);
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+// Admin: Delete Friday Prayer Assignment
+router.delete('/admin/imam-schedules/friday/:id', verifyToken, verifyRole(IMAM_SCHEDULE_ROLES), async (req: AuthRequest, res: Response) => {
+  try {
+    const db = await getDb();
+    const { id } = req.params;
+    await db.run('DELETE FROM friday_prayer_schedules WHERE id = ?', [id]);
+    res.status(200).json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
 app.use('/api/v1', router);
 
 app.get('/health', (req, res) => {
@@ -1270,6 +1555,35 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../../frontend/dist/index.html'));
 });
 
-app.listen(port, () => {
+app.listen(port, async () => {
   console.log(`Server running at http://localhost:${port}`);
+  try {
+    const db = await getDb();
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS daily_imam_schedules (
+        id TEXT PRIMARY KEY,
+        schedule_date TEXT UNIQUE NOT NULL,
+        subuh_imam TEXT,
+        zohor_imam TEXT,
+        asar_imam TEXT,
+        maghrib_imam TEXT,
+        isyak_imam TEXT,
+        notes TEXT,
+        updated_by TEXT,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE TABLE IF NOT EXISTS friday_prayer_schedules (
+        id TEXT PRIMARY KEY,
+        friday_date TEXT UNIQUE NOT NULL,
+        khatib_name TEXT,
+        imam_name TEXT,
+        bilal_name TEXT,
+        khutbah_title TEXT,
+        updated_by TEXT,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+  } catch (err) {
+    console.error('Table initialization check failed:', err);
+  }
 });

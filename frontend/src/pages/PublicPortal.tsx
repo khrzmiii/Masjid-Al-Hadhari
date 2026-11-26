@@ -6,6 +6,8 @@ import LocationMap from '../components/LocationMap';
 import PrayerTimes from '../components/PrayerTimes';
 import DonationQR from '../components/DonationQR';
 import ActivitySlider from '../components/ActivitySlider';
+import ImamScheduleWidget from '../components/ImamScheduleWidget';
+import TabungJumaatWidget from '../components/TabungJumaatWidget';
 
 import Navbar from '../components/Navbar';
 
@@ -38,8 +40,18 @@ const PublicPortal: React.FC = () => {
       <main className="main-content" style={{ padding: '2rem 1rem', backgroundColor: '#FDFBF7' }}>
         
         {/* Waktu Solat Horizontal Bar */}
-        <div style={{ maxWidth: '1200px', margin: '0 auto 3rem' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto 2.5rem' }}>
           <PrayerTimes />
+        </div>
+
+        {/* Jadual Bertugas Imam (Harian & Solat Jumaat) */}
+        <div style={{ maxWidth: '1200px', margin: '0 auto 2.5rem' }}>
+          <ImamScheduleWidget />
+        </div>
+
+        {/* Kutipan Tabung Jumaat Mingguan */}
+        <div style={{ maxWidth: '1200px', margin: '0 auto 3rem' }}>
+          <TabungJumaatWidget />
         </div>
 
         {/* Activities and Donation Section */}

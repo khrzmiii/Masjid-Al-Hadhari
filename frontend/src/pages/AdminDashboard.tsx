@@ -4,6 +4,7 @@ import { LogOut, Users, Calendar as CalendarIcon, Settings, Home, Menu, X, Walle
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import './AdminDashboard.css';
+import AdminImamScheduleManager from '../components/AdminImamScheduleManager';
 
 interface UserData {
   id: string;
@@ -95,6 +96,7 @@ const AdminDashboard: React.FC = () => {
         if (user.role === 'setiausaha' || user.role === 'pengerusi' || user.role === 'timbalan_pengerusi') return 'events';
         if (user.role === 'bendahari') return 'finance';
         if (user.role === 'ajk_peralatan') return 'logistics';
+        if (user.role === 'imam_kariah' || user.role === 'imam_rawatib' || user.role === 'ajk_dakwah') return 'imam_schedule';
       } catch (e) {
         // ignore
       }
@@ -164,6 +166,7 @@ const AdminDashboard: React.FC = () => {
   const canEditFinance = user?.role === 'bendahari' || user?.role === 'penolong_bendahari' || user?.role === 'pengerusi' || user?.role === 'super_admin';
   const canEditEvents = user?.role === 'setiausaha' || user?.role === 'penolong_setiausaha' || user?.role === 'pengerusi' || user?.role === 'super_admin';
   const canEditInventory = user?.role === 'ajk_peralatan' || user?.role === 'pengerusi' || user?.role === 'super_admin';
+  const canEditImamSchedule = ['super_admin', 'pengerusi', 'timbalan_pengerusi', 'setiausaha', 'penolong_setiausaha', 'imam_kariah', 'imam_rawatib', 'ajk_dakwah'].includes(user?.role || '');
 
   useEffect(() => {
     if (!token) {
@@ -1117,6 +1120,13 @@ const AdminDashboard: React.FC = () => {
             </button>
           )}
 
+          <button 
+            className={`nav-btn ${activeTab === 'imam_schedule' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('imam_schedule'); setIsSidebarOpen(false); }}
+          >
+            <CheckCircle size={18} /> Jadual Imam & Jumaat
+          </button>
+
           {(user?.role === 'super_admin' || user?.role === 'bendahari' || user?.role === 'pengerusi' || user?.role === 'timbalan_pengerusi') && (
             <button 
               className={`nav-btn ${activeTab === 'finance' ? 'active' : ''}`}
@@ -1171,6 +1181,7 @@ const AdminDashboard: React.FC = () => {
             </button>
             <h1>{activeTab === 'users' ? 'Pengurusan Akses & Pengguna' :
                  activeTab === 'events' ? 'Pengurusan Aktiviti' : 
+                 activeTab === 'imam_schedule' ? 'Jadual Imam, Solat Jumaat & Tabung Jumaat' :
                  activeTab === 'finance' ? 'Pengurusan Kewangan' : 
                  activeTab === 'logistics' ? 'Pengurusan Logistik' : 'Papan Pemuka'}</h1>
           </div>
@@ -2472,6 +2483,24 @@ const AdminDashboard: React.FC = () => {
             </div>
           )}
           
+          {activeTab === 'imam_schedule' && (
+            <AdminImamScheduleManager
+              canEdit={canEditImamSchedule}
+              onNavigateFinance={
+                canEditFinance
+                  ? () => {
+                      setActiveTab('finance');
+                      setNewTransaction((prev) => ({
+                        ...prev,
+                        type: 'income',
+                        category: 'Tabung Jumaat'
+                      }));
+                    }
+                  : undefined
+              }
+            />
+          )}
+
           {activeTab === 'settings' && (
             <div className="card" style={{ padding: '2rem' }}>
               <h2 style={{ color: '#0f172a', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>

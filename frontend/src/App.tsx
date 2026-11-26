@@ -21,21 +21,21 @@ const TOKEN_REFRESH_PING_MS = 10 * 60 * 1000;
 const isJwtExpired = (token: string): boolean => {
   try {
     const parts = token.split('.');
-    if (parts.length !== 3) return true;
+    if (parts.length !== 3) return false;
     const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
     const payload = JSON.parse(window.atob(base64));
-    if (payload.exp && payload.exp * 1000 < Date.now()) {
+    if (typeof payload.exp === 'number' && payload.exp * 1000 < Date.now()) {
       return true;
     }
     return false;
   } catch {
-    return true;
+    return false;
   }
 };
 
 let isTerminatingSession = false;
 
-const terminateSession = (reasonMessage?: string) => {
+const terminateSession = () => {
   if (isTerminatingSession) return;
   const hadSession = !!(localStorage.getItem('adminToken') || localStorage.getItem('adminUser'));
   localStorage.removeItem('adminToken');
@@ -45,13 +45,8 @@ const terminateSession = (reasonMessage?: string) => {
 
   if (hadSession) {
     isTerminatingSession = true;
-    if (reasonMessage) {
-      alert(reasonMessage);
-    }
     if (window.location.pathname !== '/login') {
-      window.location.href = '/login';
-    } else {
-      window.location.reload();
+      window.location.href = '/login?expired=1';
     }
     setTimeout(() => {
       isTerminatingSession = false;
@@ -78,20 +73,20 @@ const checkSessionValidity = (): boolean => {
   if (lastActiveStr) {
     const lastActive = Number(lastActiveStr);
     if (isNaN(lastActive) || now - lastActive >= INACTIVITY_TIMEOUT_MS) {
-      terminateSession('Sesi anda telah tamat kerana tidak aktif selama 1 jam. Sila log masuk semula.');
+      terminateSession();
       return false;
     }
   } else {
     // Initialize lastActiveAt if not present yet, provided token is still valid
     if (isJwtExpired(token)) {
-      terminateSession('Sesi log masuk anda telah tamat tempoh. Sila log masuk semula.');
+      terminateSession();
       return false;
     }
     localStorage.setItem('lastActiveAt', String(now));
   }
 
   if (isJwtExpired(token)) {
-    terminateSession('Sesi log masuk anda telah tamat tempoh. Sila log masuk semula.');
+    terminateSession();
     return false;
   }
 
@@ -137,7 +132,7 @@ const installFetchInterceptor = () => {
             errText.includes('Pengguna tidak dijumpai') ||
             errText.includes('tidak disahkan')
           ) {
-            terminateSession('Sesi log masuk anda telah tamat tempoh. Sila log masuk semula.');
+            terminateSession();
           }
         }).catch(() => {});
       }

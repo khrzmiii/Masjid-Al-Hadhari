@@ -31,6 +31,7 @@ const Login: React.FC = () => {
   const [resetLoading, setResetLoading] = useState(false);
 
   useEffect(() => {
+    if (searchParams.get('expired') === '1') { setError('Sesi anda telah tamat kerana tidak aktif selama 1 jam. Sila log masuk semula.'); }
     if (resetTokenParam) {
       // Focus on reset password flow
     }
