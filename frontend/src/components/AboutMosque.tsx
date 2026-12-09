@@ -13,7 +13,7 @@ const AboutMosque: React.FC = () => {
           </div>
           <div className="history-content">
             <p>
-              Masjid Al-Hadhari, yang terletak di Kg. Masolog, Kota Marudu, Sabah, merupakan nadi keagamaan dan kemasyarakatan bagi penduduk setempat. Ia mula dibina hasil daripada muafakat dan semangat gotong-royong masyarakat kampung yang mendambakan sebuah pusat ibadah yang selesa.
+              Masjid Al-Hadhari, yang terletak di Kampung Masolog, Kota Marudu, Sabah, merupakan nadi keagamaan dan kemasyarakatan bagi penduduk setempat. Ia mula dibina hasil daripada muafakat dan semangat gotong-royong masyarakat kampung yang mendambakan sebuah pusat ibadah yang selesa.
             </p>
             <p>
               Seiring dengan peredaran masa, masjid ini telah mengalami beberapa fasa penambahbaikan untuk menampung jemaah yang semakin bertambah. Kini, ia bukan sahaja berfungsi sebagai tempat menunaikan solat lima waktu dan solat Jumaat, tetapi juga sebagai pusat ilmu, kebajikan, dan pembangunan ummah.
